@@ -177,13 +177,11 @@ const post = async (body, tries = 2) => {
   finally { clearTimeout(t); }
 };
 const call = async nid => { const r = await post({ nid }); if (r.error) throw new Error(r.error); return r; };
-let lens = [6, 10];
-const applyLens = l => { if (l.length) lens = l; };
+const onColor = h => { const [r, g, b] = [1, 3, 5].map(i => { const v = parseInt(h.substr(i, 2), 16) / 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b > .3 ? '#14262b' : '#fff'; };
 const blank = () => { $('page').className = 'student home'; $('floor').innerHTML = ''; };
 blank();
 const setup = c => {
   $('org').textContent = c.org; $('dept').textContent = c.dept; $('exam').textContent = c.exam;
-  applyLens(c.idLens);
 };
 setup(CONFIG);
 post({ config: 1 }).then(c => { if (!c.error) setup(c); }).catch(() => {});
@@ -224,7 +222,8 @@ function show(r) {
 $('ask').addEventListener('submit', async e => {
   e.preventDefault(); showErr('');
   const nid = latin($('nid').value);
-  if (!lens.includes(nid.length) || (nid.length === 10 && !/^[12]/.test(nid))) { showErr(lens.includes(10) ? 'رقم الهوية 10 أرقام ويبدأ بـ 1 أو 2. تأكد من كتابته كاملًا.' : 'رقم الهوية يجب أن يكون 6 أرقام.'); return $('nid').focus(); }
+  /* 10 أرقام، وتُقبل الأرقام التجريبية من 6 حتى يكتمل استبدالها في الجدول */
+  if (!/^(\d{6}|[12]\d{9})$/.test(nid)) { showErr('رقم الهوية 10 أرقام ويبدأ بـ 1 أو 2. تأكد من كتابته كاملًا.'); return $('nid').focus(); }
   $('go').disabled = true; $('go').textContent = 'جارٍ البحث…';
   try { show(await call(nid)); scrollTo(0, 0); $('card').focus({ preventScroll: true }); } catch (x) { showErr(x.message); }
   $('go').disabled = false; $('go').textContent = 'استعلام';
